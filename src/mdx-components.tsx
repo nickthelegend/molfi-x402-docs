@@ -8,7 +8,7 @@ import { AddressBlock } from "@/components/mdx/AddressBlock";
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
     // Wrap prose content
-    wrapper: ({ children }) => (
+    wrapper: ({ children }: { children: React.ReactNode }) => (
       <article className="prose">{children}</article>
     ),
     // Custom components available in all MDX files

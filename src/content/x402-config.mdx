@@ -1,0 +1,76 @@
+# x402 Protocol Configuration
+
+This document specifies the concrete configuration details for the EIP-3009 x402 payment flow.
+
+## 1. Avalanche Fuji USDC Token Contract
+
+We use the official Circle-minted USDC contract on Avalanche Fuji:
+- **Contract Address**: `0x5425890298aed601595a70AB815c96711a31Bc65`
+- **Decimals**: `6`
+- **Name**: `USD Coin`
+- **Symbol**: `USDC`
+- **EIP-712 Domain Name**: `"USD Coin"`
+- **EIP-712 Domain Version**: `"2"`
+- **EIP-712 Domain Chain ID**: `43113`
+
+Verify current details from Circle's official documentation: `https://faucet.circle.com`.
+
+---
+
+## 2. Facilitator Choice
+
+We support two modes for transaction settlement:
+1. **Coinbase Hosted Facilitator** (Default/Production):
+   - **URL**: `https://x402.org/facilitator` or equivalent hosted service endpoint.
+2. **Local Fallback Facilitator** (Self-hosted):
+   - If public facilitators do not support Fuji RPC or fail, `molfi-backend` spins up a lightweight mock/facilitator module or uses direct broadcast under the hood to settle EIP-3009 EIP-712 messages using a gas-funded operator wallet client in `viem`.
+
+---
+
+## 3. HTTP 402 "Accepts" Payload Schema
+
+When an unpaid request hits `/v1/chat/completions`, the server returns a `402 Payment Required` header and JSON body containing:
+
+```json
+{
+  "x402Version": 1,
+  "accepts": [{
+    "scheme": "exact",
+    "network": "avalanche-fuji",
+    "maxAmountRequired": "10000",
+    "resource": "https://api.molfi.fun/v1/chat/completions",
+    "description": "Molfi premium chat — Claude Sonnet 4.5, 1 message",
+    "mimeType": "text/event-stream",
+    "payTo": "0xYourOperatorAddressHere",
+    "maxTimeoutSeconds": 60,
+    "asset": "0x5425890298aed601595a70AB815c96711a31Bc65",
+    "extra": { "name": "USD Coin", "version": "2" }
+  }],
+  "error": "X-PAYMENT header is required"
+}
+```
+
+---
+
+## 4. X-PAYMENT Headers Format
+
+The `X-PAYMENT` header contains a Base64 string of the following structured JSON:
+
+```json
+{
+  "x402Version": 1,
+  "scheme": "exact",
+  "network": "avalanche-fuji",
+  "payload": {
+    "signature": "0xSignatureHere...",
+    "authorization": {
+      "from": "0xUserAddress",
+      "to": "0xOperatorAddress",
+      "value": "10000",
+      "validAfter": 0,
+      "validBefore": 1782387123,
+      "nonce": "0xUnique32ByteHexNonce"
+    }
+  }
+}
+```

@@ -1,0 +1,49 @@
+# System Architecture
+
+## Monorepo Map
+
+The Molfi monorepo splits concerns into four primary applications interacting with a shared Express backend API.
+
+```mermaid
+graph TD
+  Sub1[molfi-landing<br/>Next.js 15 Static marketing] --> |Directs users to| Sub2[molfi-frontend<br/>Next.js 15 Web App]
+  Sub3[molfi-extension<br/>VS Code Extension] --> |API Requests| Api[molfi-backend<br/>Express API Server]
+  Sub2 --> |API Requests| Api
+  Api --> |EIP-3009 verification| Fac[x402 Facilitator]
+  Fac --> |Submits transactions| Fuji[Avalanche Fuji 43113]
+  Api --> |Proxies streams| OpenRouter[OpenRouter Gateway]
+```
+
+---
+
+## EIP-3009 / x402 Standard Flow
+
+The x402 protocol handles unpaid web requests by serving an HTTP 402 status and expects an on-chain transfer authorization.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  Client->>Backend: POST /v1/chat/completions (without X-PAYMENT or credit authorization)
+  Backend-->>Client: HTTP 402 Payment Required (includes accepts details & token contract)
+  Client->>Client: Extract USDC price, operator address, and asset address
+  Client->>Wallet/Keys: Prompt user (or Auto-sign in Agent Mode) to sign EIP-3009 transfer authorization
+  Wallet/Keys-->>Client: Signed EIP-3009 transfer authorization signature
+  Client->>Backend: POST /v1/chat/completions with X-PAYMENT (base64 payload)
+  Backend->>Facilitator: POST /verify then POST /settle EIP-3009 transfer
+  Facilitator->>Avalanche Fuji: Broadcast EIP-3009 transaction
+  Avalanche Fuji-->>Facilitator: Transaction hash (txHash)
+  Facilitator-->>Backend: Success response (txHash)
+  Backend-->>Client: HTTP 200 OK + X-PAYMENT-RESPONSE (txHash, network, payer)
+  Backend->>Client: SSE completions stream
+```
+
+---
+
+## Endpoints Summary
+
+- `GET /health` - Service operational stats.
+- `GET /v1/status` - Wallet setup, Fuji RPC status, network gas.
+- `GET /v1/models` - Models registry with cost parameters.
+- `GET /v1/ads` - Returns ads playlist configuration.
+- `POST /v1/ads/claim` - Sells human attention views in exchange for signed JWTs.
+- `POST /v1/chat/completions` - Protected SSE chat completions proxy.

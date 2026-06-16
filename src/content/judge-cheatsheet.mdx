@@ -1,0 +1,39 @@
+# Hackathon Judge Cheat Sheet
+
+Welcome to Molfi.fun! Here is everything you need to audit, evaluate, and test our submission.
+
+---
+
+## 1. Network & Token Details
+
+- **Network**: Avalanche Fuji Testnet (Chain ID `43113`)
+- **USDC Token Address**: `0x5425890298aed601595a70AB815c96711a31Bc65`
+- **RPC URL**: `https://api.avax-test.network/ext/bc/C/rpc`
+- **Fuji Explorer**: [Snowtrace Testnet](https://testnet.snowtrace.io)
+
+---
+
+## 2. Technical Stack Highlights
+
+- **x402 Protocol**: Fully compliant HTTP 402 error returns and client EIP-3009 signing. Uses `x402-express` on the Node backend and `x402-fetch` on the client side.
+- **LLM Streaming**: Built with Server-Sent Events (SSE) routed through OpenRouter to unlock Claude 3.5 Sonnet, GPT-4o, and Gemini 2.5 Pro dynamically without custom model adapters.
+- **Hybrid rails**: Settle via `Authorization: Bearer <JWT>` for ad views or `X-PAYMENT` for USDC transfers.
+
+---
+
+## 3. Key Verification Endpoints
+
+If auditing the live backend API, verify the following endpoints:
+
+- `GET /health`: Verifies database, Avalanche Fuji connection, operator wallet balance, and OpenRouter availability.
+- `GET /v1/status`: Returns public operator wallet address, current gas fees, and token parameters.
+- `GET /v1/models`: Returns the current pricing registry in cents of USDC and credits.
+
+---
+
+## 4. Smart Contract & Wallet Setup
+
+Our app relies on EIP-3009 `transferWithAuthorization`. Payer signatures are submitted by the operator wallet using gas. 
+Ensure your wallet has some testnet AVAX and USDC. Get them here:
+- **Circle Faucet**: [Circle Faucet for Fuji USDC](https://faucet.circle.com)
+- **Avalanche Faucet**: [Avalanche Core Faucet](https://faucet.avax.network)

@@ -1,0 +1,46 @@
+# Molfi Ad Policy & Verification
+
+To eliminate third-party ad network dependencies and ensure offline/demo reliability, Molfi implements a local ad serving and verification system.
+
+## 1. Ad Registry
+
+Ads are statically defined in `molfi-backend/src/ads/registry.ts` with metadata specifying the unique identifier, duration, advertiser, and credit reward:
+
+```typescript
+export interface Ad {
+  id: string;
+  mp4Url: string;
+  durationMs: number;
+  advertiser: string;
+  credits: number;
+}
+```
+
+Ads are stored as MP4 files in the public directory of the frontend and landing servers.
+
+---
+
+## 2. Integrity Verification (Anti-Cheat)
+
+When the frontend claims credits, it submits:
+- `adId`: The ID of the ad watched.
+- `watchedMs`: The duration the user watched the ad (tracked by listening to the HTML5 video `timeupdate` event).
+- `sessionId`: A session identifier to prevent double-claiming within short windows.
+
+The backend validates the claim:
+1. Verifies that the `adId` exists in the registry.
+2. Checks that `watchedMs` is at least 95% of the ad's defined duration (`adDurationMs * 0.95`).
+3. Checks rate limits (maximum 1 ad claim per 30 seconds per IP / user session).
+
+---
+
+## 3. JWT Credit Receipt
+
+Upon validation, the backend issues an HS256-signed JWT token:
+- **Expires In**: 5 minutes (`5m` TTL)
+- **Claims**:
+  - `sub`: User wallet or guest session ID.
+  - `credits`: Remaining credits or increment value.
+  - `iat`: Issued at timestamp.
+
+Subsequent completion requests carrying this JWT inside `Authorization: Bearer <jwt>` bypass the x402 payment flow, decrement the credits database table, and execute the completion stream.

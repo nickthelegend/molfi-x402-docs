@@ -1,0 +1,67 @@
+# Molfi.fun Troubleshooting Guide
+
+This guide details common issues, error symptoms, and resolution playbooks across the Molfi.fun monorepo components.
+
+---
+
+## 1. Smart Contract & Blockchain Errors (Avalanche Fuji)
+
+### Symptom: EIP-3009 Signatures Rejected with "authorization used or expired"
+* **Cause**: 
+  1. The user's system clock is desynced, causing the signature `deadline` timestamp to be in the past or far in the future relative to the block timestamp.
+  2. The unique `nonce` generated has already been submitted to the Fuji USDC contract.
+* **Resolution**:
+  - Resync the local system clock via OS settings.
+  - Clear local storage or database cache to reset generated nonces.
+  - Verify that the transaction is not being double-submitted due to network lag.
+
+### Symptom: Operator Fails to Settle On-Chain with "insufficient funds"
+* **Cause**: The operator wallet (`0x635ee3EE5D1bADA3c2EF9b3A4a6c741a8460AeBE`) has run out of native AVAX to pay for the gas fees when executing `transferWithAuthorization`.
+* **Resolution**:
+  - Check balance on snowtrace (`https://testnet.snowtrace.io`).
+  - Request Fuji AVAX from `https://faucet.avax.network/` and send to the operator address.
+
+### Symptom: RPC Node Rate Limiting / Timeout
+* **Cause**: Public RPC endpoints (`https://api.avax-test.network/ext/bc/C/rpc`) are heavily congested or rate limiting requests.
+* **Resolution**:
+  - Update `RPC_URL` in `molfi-backend/.env` and `molfi-frontend/lib/x402-client.ts` to use a fallback:
+    - Primary fallback: `https://avax-fuji.drpc.org`
+    - Alternative: `https://endpoints.omniatech.io/v1/avax/fuji/public`
+
+---
+
+## 2. Backend & Database Issues
+
+### Symptom: Backend Fails to Start with "MongooseServerSelectionError"
+* **Cause**: MongoDB Atlas connection times out, usually due to IP address restriction whitelisting in the Atlas Console.
+* **Resolution**:
+  - Sign in to MongoDB Atlas -> Network Access -> Add IP Address.
+  - Choose "Allow Access From Anywhere" (`0.0.0.0/0`) temporarily for the duration of the demo, or add the specific public IP of your host machine.
+
+### Symptom: Chat Stream Returns Empty or 500 Server Error
+* **Cause**: OpenRouter API key is invalid or has expired credits, or OpenRouter itself is experiencing downtime.
+* **Resolution**:
+  - Verify `OPENROUTER_API_KEY` in `molfi-backend/.env`.
+  - Test the key independently using curl:
+    ```bash
+    curl -X POST "https://openrouter.ai/api/v1/chat/completions" \
+      -H "Authorization: Bearer YOUR_OPENROUTER_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"model": "google/gemini-2.5-flash", "messages": [{"role": "user", "content": "Hello"}]}'
+    ```
+
+---
+
+## 3. Extension & Packaging Problems
+
+### Symptom: `vsce package` Fails with "Missing publisher"
+* **Cause**: The extension package manager command `vsce` requires a `publisher` field to be defined in `package.json`.
+* **Resolution**:
+  - If a public publisher is not registered, bypass the check or add a dummy `"publisher": "molfi"` in `molfi-extension/package.json`.
+  - Compile using `npx vsce package --no-verify` to bypass extra lint or publisher validation checks.
+
+### Symptom: Extension Sidebar is Blank / Webview Fails to Load
+* **Cause**: A Content Security Policy (CSP) restriction is blocking script execution inside the webview, or the build output JS bundle is not being served correctly.
+* **Resolution**:
+  - Check Developer Tools for the extension (Help -> Toggle Developer Tools).
+  - Inspect console logs for CSP errors. Adjust the HTML metadata CSP headers inside `chatViewProvider.ts` to allow correct resource URLs.

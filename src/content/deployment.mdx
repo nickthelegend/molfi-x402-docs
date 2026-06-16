@@ -1,0 +1,91 @@
+# Molfi.fun Deployment & Production Runbook
+
+This runbook outlines the steps to deploy the Molfi.fun monorepo services to production environments.
+
+---
+
+## 1. Database Provisioning (MongoDB Atlas)
+
+1. **Create Cluster**:
+   - Log in to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
+   - Create a new shared cluster (M0 free tier or higher).
+2. **Configure Database Access**:
+   - Add a database user with read and write permissions (e.g. `niveshgajengi_db_user`).
+   - Securely store the password.
+3. **Configure Network Access**:
+   - Add your application server's IP address to the IP Whitelist.
+   - For hosting platforms like Render or Fly.io without static outbound IPs, you can configure access from anywhere (`0.0.0.0/0`) and rely on strong username/password credentials.
+4. **Copy Connection String**:
+   - Obtain the connection URI: `mongodb+srv://<db_username>:<password>@cluster0.tnic9cs.mongodb.net/molfi?appName=Cluster0`.
+
+---
+
+## 2. Backend Service Deployment (Render / Fly.io)
+
+The backend is a Node.js/Express service. It can be easily deployed to **Render** (Web Service) or **Fly.io**.
+
+### Option A: Render Setup
+1. **New Web Service**:
+   - Connect your GitHub repository containing the monorepo.
+   - Set the root directory of the build to: `molfi-backend`.
+2. **Build & Start Commands**:
+   - **Build Command**: `pnpm install && pnpm run build`
+   - **Start Command**: `pnpm run start`
+3. **Environment Variables**:
+   Configure the following env variables in the Render settings:
+   - `NODE_ENV` = `production`
+   - `PORT` = `10000` (or leave blank; Render handles mapping automatically)
+   - `MONGODB_URI` = `mongodb+srv://...`
+   - `OPERATOR_PRIVATE_KEY` = `[Your Wallet Private Key]` (Used to submit EIP-3009 transfer authorizations)
+   - `OPENROUTER_API_KEY` = `[Your OpenRouter API Key]`
+   - `USDC_ADDRESS` = `0x5425890298aed601595a70AB815c96711a31Bc65` (Fuji USDC)
+   - `RPC_URL` = `https://api.avax-test.network/ext/bc/C/rpc`
+   - `JWT_SECRET` = `[Cryptographic Random Secret Key]`
+
+### Option B: Fly.io Setup
+1. **Initialize Fly App**:
+   - Run `fly launch` in `molfi-backend`.
+   - Set port to `8080`.
+2. **Set Secrets**:
+   - Run `fly secrets set MONGODB_URI="..." OPERATOR_PRIVATE_KEY="..." OPENROUTER_API_KEY="..." JWT_SECRET="..."`
+3. **Deploy**:
+   - Run `fly deploy`.
+
+---
+
+## 3. Frontend Web App Deployment (Vercel)
+
+The frontend is a Next.js application that integrates with Wagmi and RainbowKit.
+
+1. **Create Project**:
+   - Log in to [Vercel](https://vercel.com).
+   - Import the monorepo repository.
+2. **Configure Root Directory**:
+   - Set Root Directory to `molfi-frontend`.
+3. **Build Settings**:
+   - Framework Preset: `Next.js`
+   - Build Command: `pnpm run build`
+   - Install Command: `pnpm install`
+4. **Environment Variables**:
+   Configure the following environment variables:
+   - `NEXT_PUBLIC_BACKEND_URL` = `https://your-molfi-backend.onrender.com`
+   - `NEXT_PUBLIC_USDC_ADDRESS` = `0x5425890298aed601595a70AB815c96711a31Bc65`
+   - `NEXT_PUBLIC_CHAIN_ID` = `43113` (Avalanche Fuji)
+   - `NEXT_PUBLIC_RPC_URL` = `https://api.avax-test.network/ext/bc/C/rpc`
+
+---
+
+## 4. Landing Page Deployment (Vercel)
+
+The landing page is a separate Next.js static application.
+
+1. **Create Project**:
+   - Import the monorepo repository.
+2. **Configure Root Directory**:
+   - Set Root Directory to `molfi-landing`.
+3. **Build Settings**:
+   - Framework Preset: `Next.js`
+   - Build Command: `pnpm run build`
+   - Install Command: `pnpm install`
+4. **Deploy**:
+   - Click deploy and assign your custom domain.

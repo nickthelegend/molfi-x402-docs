@@ -1,0 +1,13 @@
+# Security & Safety Checklist
+
+Verify all security parameters before deploying to production:
+
+- [ ] **No private keys committed**: `git log --all -S "0x" | grep -i "private"` returns nothing.
+- [ ] **CORS Origins**: Lock allowed CORS origins in backend `.env` strictly to the production frontend, landing, and local testing configurations.
+- [ ] **Rate Limiting (Chat)**: API completions rate-limited to a maximum of 60 requests/minute per IP or credit subject.
+- [ ] **Rate Limiting (Claims)**: Claims rate-limited to 1 every 10 seconds per IP/session.
+- [ ] **Watch Duration Verification**: Claims validate `watchedMs` to be at least 95% of the ad duration, and prevent time travel by capping at duration + 2000ms.
+- [ ] **JWT Token Expiry**: Token TTL is set to exactly 5 minutes (`5m`) via HS256 algorithm.
+- [ ] **Agent spend cap**: Spend limit in Agent Mode defaults to 1.00 USDC, up to a maximum of 10.00 USDC.
+- [ ] **Log Redaction**: Ensure complete raw signature bytes and private keys are never logged at info level.
+- [ ] **OpenRouter Error Sanitization**: Filter stack traces and downstream gateway errors before sending raw responses back to client.

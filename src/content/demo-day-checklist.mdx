@@ -1,0 +1,118 @@
+# Molfi.fun Demo Day Checklist
+
+Use this chronological checklist to verify, configure, and initialize the Molfi.fun ecosystem for a live demo.
+
+---
+
+## ⏱️ T-60 Minutes: Infrastructure & RPC Check
+
+- [ ] **Verify MongoDB Atlas Connectivity**
+  - Sign in to the MongoDB Atlas console.
+  - Check the cluster health metrics.
+  - Confirm the database user credentials (`niveshgajengi_db_user`) are active and database access roles permit read/write on the `molfi` database.
+  - Ensure the IP access list permits connections from the local host or has `0.0.0.0/0` enabled for demo mobility.
+- [ ] **Check Avalanche Fuji RPC Health**
+  - Verify Fuji RPC node latency and height.
+  - Recommended RPCs:
+    - Primary: `https://api.avax-test.network/ext/bc/C/rpc`
+    - Fallback: `https://avax-fuji.drpc.org`
+
+---
+
+## ⏱️ T-45 Minutes: Operator Wallet & USDC Balances
+
+- [ ] **Confirm Operator Wallet Balance**
+  - Operator address: `0x635ee3EE5D1bADA3c2EF9b3A4a6c741a8460AeBE`
+  - Verify native AVAX (for gas fees to submit EIP-3009 transfer authorizations).
+  - Check balance on Avalanche Subnet/C-Chain explorer (`https://testnet.snowtrace.io/address/0x635ee3EE5D1bADA3c2EF9b3A4a6c741a8460AeBE`).
+  - Need at least `0.2 AVAX`. Use Fuji Faucet if balance is low (`https://faucet.avax.network/`).
+- [ ] **Check Fuji USDC Contract & Faucet**
+  - USDC Fuji address: `0x5425890298aed601595a70AB815c96711a31Bc65`
+  - Get additional USDC for test users via Circle Faucet (`https://faucet.circle.com`).
+
+---
+
+## ⏱️ T-30 Minutes: Backend Environment & Database Setup
+
+- [ ] **Backend `.env` Audit**
+  - Ensure the following variables are defined in `molfi-backend/.env`:
+    ```env
+    PORT=5000
+    MONGODB_URI=mongodb+srv://niveshgajengi_db_user:LjrqNjSfybykAqyo@cluster0.tnic9cs.mongodb.net/molfi?appName=Cluster0
+    OPERATOR_PRIVATE_KEY=... (corresponds to 0x635ee3EE5D1bADA3c2EF9b3A4a6c741a8460AeBE)
+    OPENROUTER_API_KEY=...
+    USDC_ADDRESS=0x5425890298aed601595a70AB815c96711a31Bc65
+    RPC_URL=https://api.avax-test.network/ext/bc/C/rpc
+    JWT_SECRET=...
+    ```
+- [ ] **Boot Backend**
+  - Start backend using `pnpm run dev` or `npm run dev`.
+  - Curl the health endpoint: `curl http://localhost:5000/health`. Should return `{"status":"OK","mongodb":"connected"}`.
+
+---
+
+## ⏱️ T-20 Minutes: Extension Sideloading & Wallet Config
+
+- [ ] **Package Extension**
+  - In `molfi-extension/`, package using:
+    ```bash
+    npx vsce package
+    ```
+  - Confirm the `.vsix` file generates successfully.
+- [ ] **Sideload in VS Code**
+  - Open VS Code. Run Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) -> "Extensions: Install from VSIX...".
+  - Select the packaged `.vsix`.
+  - Confirm the Molfi icon appears in the VS Code sidebar.
+- [ ] **Initialize Ephemeral Wallet**
+  - Generate or import a demo private key in the sidebar panel.
+  - Copy the generated address and send some Fuji USDC + AVAX to it.
+
+---
+
+## ⏱️ T-15 Minutes: Frontend & Landing Page Run checks
+
+- [ ] **Start Frontend Dev Server**
+  - In `molfi-frontend/`, run `pnpm run dev`.
+  - Navigate to `http://localhost:3000`.
+- [ ] **Start Landing Page Dev Server**
+  - In `molfi-landing/`, run `pnpm run dev`.
+  - Navigate to `http://localhost:3001`.
+- [ ] **Verify Wagmi Connectors**
+  - Connect your MetaMask/Core wallet to the frontend.
+  - Verify chain switch prompts you to change network to Avalanche Fuji.
+
+---
+
+## ⏱️ T-10 Minutes: Test Run Chat - Credits Flow (Attention Paid)
+
+- [ ] **Generate Ad Claim Token**
+  - Click "Watch Ad to earn Credits" in the frontend chat UI.
+  - Ensure the video player starts, counts down, and fires the `/ads/verify-view` call.
+  - Verify user credits increment in the top spend bar.
+- [ ] **Submit Prompt using Credits**
+  - Type a simple prompt: `Hello Molfi, write a short poem.`
+  - Select "Attention/Credits" mode.
+  - Submit and verify streaming response. Ensure credits decrease in real time.
+
+---
+
+## ⏱️ T-5 Minutes: Test Run Chat - USDC x402 Flow (Agent Mode)
+
+- [ ] **Check USDC Balance in Spend Meter**
+  - Confirm wallet shows positive USDC balance.
+- [ ] **Switch to x402 Agent Mode**
+  - Click the toggle to enable Agent Mode.
+  - Check the "Payment Inspector" modal to watch real-time EIP-3009 signatures.
+- [ ] **Submit Prompt using x402**
+  - Submit prompt: `Generate a React button component.`
+  - Approve signature request in wallet (or test silent signing if hotkey is active).
+  - Verify operator settles EIP-3009 transfer authorization on-chain (logs showing tx hash).
+
+---
+
+## ⏱️ T-0 Minutes: Showtime!
+
+- [ ] Clear browser consoles.
+- [ ] Reset database collections if clean starting state is desired.
+- [ ] Arrange workspace windows: Browser (Left - Landing & Web App), VS Code (Right - Extension Sidebar).
+- [ ] Take a deep breath and start the demo!

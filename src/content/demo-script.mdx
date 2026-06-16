@@ -1,0 +1,51 @@
+# Live Demo Runbook
+
+**Target Duration**: 4 Minutes  
+**Audience**: Avalanche Speedrun Judges (June 2026)
+
+---
+
+## Pre-Demo Preparation
+- Tab 1: Frontend web app at `http://localhost:3000/chat` (logged out, empty wallet).
+- Tab 2: Marketing landing page at `http://localhost:3001` (or production domain).
+- Tab 3: Snowtrace explorer for the operator address pre-loaded.
+- VS Code workspace open with the Molfi extension pre-sideloaded.
+- Backup plan: Video file ready at `/public/demo.mp4` (or `molfi-landing/public/demo.mp4`) in case of network latency.
+
+---
+
+## Step-by-Step Script
+
+### 0:00 — Introduction & Product Vision (Marketing Landing)
+- **Action**: Display `molfi.fun` landing page.
+- **Narrative**: *"Welcome judges, this is Molfi.fun. We are tackling the agentic payments problem. AI models are expensive, humans don't carry stablecoin wallets in their browsers by default, and autonomous agents don't have eyeballs to watch ads. Molfi is a multi-model chat where humans pay with attention and agents pay with stablecoins—sharing the exact same back-end completions engine."*
+
+### 0:15 — The Web Application & Human Rail
+- **Action**: Click **"Open the app"**, redirecting to `/chat`. Show the dark UI and select a model.
+- **Narrative**: *"Let's start as a human user. I don't have a wallet connected. I want to ask GPT-4o a question but I need credits. I click 'Watch ad to earn credits'."*
+- **Action**: Click the ad button. A 15-second local MP4 ad starts playing. Show that skip is disabled, and let it run to completion.
+- **Action**: When the ad finishes, a toast pops up saying `+5 credits earned`. Type a query and send.
+- **Narrative**: *"The ad completed, we claimed credits, got an HS256-signed JWT from the backend, and sent our message. Look at the response bubble—it is marked with a 🎬 Ad-credited badge."*
+
+### 1:15 — Agent Rail: x402 & Fuji USDC
+- **Action**: Connect wallet (Avalanche Core or Metamask) to Avalanche Fuji. Show the USDC balance updating. Send a message.
+- **Narrative**: *"Now let's switch to the stablecoin rail. I'll connect my Avalanche wallet on Fuji. The API returns an HTTP 402, prompting my wallet for an EIP-3009 transfer authorization signature. I sign the request..."*
+- **Action**: Confirm the signature in the wallet extension. The message starts streaming immediately.
+- **Action**: Expand the **Payment Inspector** on the right side.
+- **Narrative**: *"As it streams, the Payment Inspector shows the exact headers exchanged: the HTTP 402 accepts token configuration, the signed Base64 X-PAYMENT header, and the X-PAYMENT-RESPONSE containing our Fuji USDC transaction hash. We can click it to view the live payment on Snowtrace."*
+
+### 2:30 — Agent Mode: Autonomous Loop
+- **Action**: Toggle **Agent Mode** switch. Accept the 1 USDC allowance.
+- **Action**: Send 3 rapid chat messages: "Hello", "How does x402 work?", "Give me a code snippet".
+- **Narrative**: *"For autonomous agents, clicking 'Sign' every time is a blocker. Let's toggle Agent Mode. The client prompts once for a 1 USDC allowance to our facilitator/settlement contract. Now, as I type and send three messages in rapid succession, the app signs the EIP-3009 payload autonomously. No prompts. Each message is fully settled on-chain instantly."*
+- **Action**: Click on the new Snowtrace badges to show the separate transactions.
+- **Narrative**: *"Three distinct messages, three separate on-chain USDC transactions on Fuji, and my spend meter shows 0.03 USDC used this session. Completely autonomous."*
+
+### 3:15 — Developer Companion: VS Code Extension
+- **Action**: Bring up VS Code.
+- **Narrative**: *"Because Molfi uses standard x402 headers, any developer tool can plug into it. Here is the Molfi VS Code extension. It uses an ephemeral funded wallet stored securely in VS Code's SecretStorage."*
+- **Action**: Highlight a block of code, right-click, and select **"Molfi: Explain selection"**.
+- **Narrative**: *"The extension detects the 402, signs EIP-3009 under the hood, settles on Avalanche Fuji, and streams the explanation directly in my editor workspace. Click the transaction link in the footer to verify."*
+
+### 3:45 — Conclusion
+- **Narrative**: *"Molfi.fun shows the future of agentic payments. One endpoint, two distinct economies: human attention and agent stablecoins. Built native on Avalanche Fuji. Thank you!"*
